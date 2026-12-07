@@ -1,0 +1,133 @@
+<?xml version="1.0"?>
+<!--
+  HEAVY_QUAD Heavy Quadrotor (2.0 kg Homemade Leader) Descriptive Kinematic & Dynamic Model (URDF)
+  SwarmLab Open-Source Project — SwarmLab Project (Ref: SwarmLab 2025)
+  
+  Physical Specifications (Report & HEAVY_QUAD Documentation):
+  - Mass (m):                  2.000 kg (2000 g)
+  - Dimensions (frame):        0.320 m x 0.270 m (arm length L = 0.210 m)
+  - Propeller diameter (D):    0.180 m (radius R = 0.090 m)
+  - Moments of inertia:        Ixx = 1.82e-2 kg*m^2, Iyy = 1.95e-2 kg*m^2, Izz = 3.34e-2 kg*m^2
+  - Thrust coefficient (k_T):  3.42e-6 N*s^2/rad^2  (C_T ~= 0.105; Hover omega_p ~= 1197.6 rad/s ~= 11,436 RPM)
+  - Torque coefficient (k_M):  1.43e-7 N*m*s^2/rad^2
+  - Non-uniform jet factor:    kappa_w = 1.28       (Hover slipstream w_0 ~= 22.71 m/s)
+-->
+<robot name="heavy_quad_2kg">
+
+  <properties
+    mass_kg="2.000"
+    arm_length_m="0.210"
+    propeller_diameter_m="0.180"
+    propeller_radius_m="0.090"
+    k_thrust_n_s2_rad2="3.42e-6"
+    k_torque_nm_s2_rad2="1.43e-7"
+    hover_omega_rad_s="1197.6"
+    max_omega_rad_s="2100.0"
+    jet_contraction_factor="1.28"
+    drag_coeff_cd="0.60"
+    projected_area_m2="0.0864"
+  />
+
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="2.000"/>
+      <inertia
+        ixx="0.01820"
+        ixy="0.0"
+        ixz="0.0"
+        iyy="0.01950"
+        iyz="0.0"
+        izz="0.03340"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.320 0.270 0.080"/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.250" length="0.100"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- Rotor 1: Front-Right (CCW) -->
+  <link name="prop_1">
+    <inertial>
+      <mass value="0.015"/>
+      <inertia ixx="3e-05" ixy="0" ixz="0" iyy="3e-05" iyz="0" izz="6e-05"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <cylinder radius="0.090" length="0.008"/>
+      </geometry>
+    </visual>
+  </link>
+  <joint name="joint_prop_1" type="continuous">
+    <parent link="base_link"/>
+    <child link="prop_1"/>
+    <origin xyz="0.160 -0.135 0.040" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+
+  <!-- Rotor 2: Rear-Right (CW) -->
+  <link name="prop_2">
+    <inertial>
+      <mass value="0.015"/>
+      <inertia ixx="3e-05" ixy="0" ixz="0" iyy="3e-05" iyz="0" izz="6e-05"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <cylinder radius="0.090" length="0.008"/>
+      </geometry>
+    </visual>
+  </link>
+  <joint name="joint_prop_2" type="continuous">
+    <parent link="base_link"/>
+    <child link="prop_2"/>
+    <origin xyz="-0.160 -0.135 0.040" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+
+  <!-- Rotor 3: Rear-Left (CCW) -->
+  <link name="prop_3">
+    <inertial>
+      <mass value="0.015"/>
+      <inertia ixx="3e-05" ixy="0" ixz="0" iyy="3e-05" iyz="0" izz="6e-05"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <cylinder radius="0.090" length="0.008"/>
+      </geometry>
+    </visual>
+  </link>
+  <joint name="joint_prop_3" type="continuous">
+    <parent link="base_link"/>
+    <child link="prop_3"/>
+    <origin xyz="-0.160 0.135 0.040" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+
+  <!-- Rotor 4: Front-Left (CW) -->
+  <link name="prop_4">
+    <inertial>
+      <mass value="0.015"/>
+      <inertia ixx="3e-05" ixy="0" ixz="0" iyy="3e-05" iyz="0" izz="6e-05"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <cylinder radius="0.090" length="0.008"/>
+      </geometry>
+    </visual>
+  </link>
+  <joint name="joint_prop_4" type="continuous">
+    <parent link="base_link"/>
+    <child link="prop_4"/>
+    <origin xyz="0.160 0.135 0.040" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+
+</robot>

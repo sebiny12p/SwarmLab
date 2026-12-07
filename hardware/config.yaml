@@ -1,0 +1,44 @@
+area:
+  length_x: 3.0
+  length_y: 3.0
+  height: 2.0
+  pillar:
+    pos: []
+    radius: 0.05
+avoidance:
+  obs:
+    k_rep_obs: 0.1
+    R_rep_obs: 0.25
+flocking:
+  cohesion:
+    k_cohesion: 0.4
+    R_cohesion: 1.2
+  separation:
+    k_separation: 0.9
+    R_separation: 1.0
+  alignment:
+    k_alignment: 0.4
+    R_alignment: 1.0
+    C_frict_l: 1.2
+    V_frict_l: 0.25
+    Acc_l: 0.8
+    p_l: 5
+    R_0_l: 0.65
+  vmax: 0.4
+  ctrl_freq: 30
+fleet:
+  crazyflies:
+  - id: 1
+    uri: radio://0/80/2M/E7E7E7E701
+    enabled: true
+  - id: 2
+    uri: radio://0/80/2M/E7E7E7E702
+    enabled: true
+  bolts: []
+  heavy_quad:
+    id: 0
+    mode: virtual
+    mavlink_connection: udp:127.0.0.1:14550
+    vmax: 0.35
+    enabled: false
+  tripods: []

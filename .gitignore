@@ -1,0 +1,53 @@
+# Build and CMake Artifacts
+build/
+bin/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+*.ninja_log
+.ninja_deps
+
+# IDE and Editor Directories
+.vs/
+.idea/
+.vscode/
+*.user
+
+# Compiled Binaries & Objects
+*.exe
+*.obj
+*.o
+*.a
+*.lib
+*.dll
+*.so
+*.dylib
+
+# Python Cache & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.venv/
+venv/
+env/
+
+# OS Metadata
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# SwarmLab Runtime Exports & Settings
+exports/
+swarmlab_settings.json
+hardware/cache/
+
+# Video recordings (large binaries, stored locally or linked)
+videos/*.mp4
+videos/*.mov
+
+
+# Per-session bridge flight logs (share selected sessions via experiments/real_data or a link)
+hardware/flight_logs/
+hardware/latency_*/

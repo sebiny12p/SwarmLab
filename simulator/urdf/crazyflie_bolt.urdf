@@ -1,0 +1,132 @@
+<?xml version="1.0"?>
+<!--
+  Bitcraze Crazyflie Bolt (Homemade Frame) Descriptive Kinematic & Dynamic Model (URDF)
+  SwarmLab Open-Source Project — SwarmLab Project
+  
+  Physical Specifications (Report & Lab Hardware):
+  - Mass (m):                  0.200 kg base frame (0.350 kg AUW with high-capacity LiPo & Lighthouse deck)
+  - Dimensions (frame):        0.120 m x 0.120 m (arm length L = 0.085 m)
+  - Propeller diameter (D):    0.075 m (radius R = 0.0375 m)
+  - Moments of inertia:        Ixx = 3.85e-4 kg*m^2, Iyy = 3.85e-4 kg*m^2, Izz = 6.90e-4 kg*m^2
+  - Thrust coefficient (k_T):  4.15e-7 N*s^2/rad^2  (Hover omega_p ~= 1438 rad/s ~= 13,730 RPM)
+  - Torque coefficient (k_M):  1.12e-8 N*m*s^2/rad^2
+-->
+<robot name="crazyflie_bolt">
+
+  <properties
+    mass_kg="0.350"
+    base_mass_kg="0.200"
+    arm_length_m="0.085"
+    propeller_diameter_m="0.075"
+    propeller_radius_m="0.0375"
+    k_thrust_n_s2_rad2="4.15e-7"
+    k_torque_nm_s2_rad2="1.12e-8"
+    hover_omega_rad_s="1438.2"
+    max_omega_rad_s="2400.0"
+    drag_coeff_cd="0.50"
+    projected_area_m2="0.0144"
+  />
+
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.350"/>
+      <inertia
+        ixx="3.850e-04"
+        ixy="0.0"
+        ixz="0.0"
+        iyy="3.850e-04"
+        iyz="0.0"
+        izz="6.900e-04"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.120 0.120 0.035"/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.110" length="0.045"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- Rotor 1: Front-Right (CCW) -->
+  <link name="prop_1">
+    <inertial>
+      <mass value="0.002"/>
+      <inertia ixx="5e-07" ixy="0" ixz="0" iyy="5e-07" iyz="0" izz="1e-06"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <cylinder radius="0.0375" length="0.004"/>
+      </geometry>
+    </visual>
+  </link>
+  <joint name="joint_prop_1" type="continuous">
+    <parent link="base_link"/>
+    <child link="prop_1"/>
+    <origin xyz="0.060 -0.060 0.018" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+
+  <!-- Rotor 2: Rear-Right (CW) -->
+  <link name="prop_2">
+    <inertial>
+      <mass value="0.002"/>
+      <inertia ixx="5e-07" ixy="0" ixz="0" iyy="5e-07" iyz="0" izz="1e-06"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <cylinder radius="0.0375" length="0.004"/>
+      </geometry>
+    </visual>
+  </link>
+  <joint name="joint_prop_2" type="continuous">
+    <parent link="base_link"/>
+    <child link="prop_2"/>
+    <origin xyz="-0.060 -0.060 0.018" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+
+  <!-- Rotor 3: Rear-Left (CCW) -->
+  <link name="prop_3">
+    <inertial>
+      <mass value="0.002"/>
+      <inertia ixx="5e-07" ixy="0" ixz="0" iyy="5e-07" iyz="0" izz="1e-06"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <cylinder radius="0.0375" length="0.004"/>
+      </geometry>
+    </visual>
+  </link>
+  <joint name="joint_prop_3" type="continuous">
+    <parent link="base_link"/>
+    <child link="prop_3"/>
+    <origin xyz="-0.060 0.060 0.018" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+
+  <!-- Rotor 4: Front-Left (CW) -->
+  <link name="prop_4">
+    <inertial>
+      <mass value="0.002"/>
+      <inertia ixx="5e-07" ixy="0" ixz="0" iyy="5e-07" iyz="0" izz="1e-06"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <cylinder radius="0.0375" length="0.004"/>
+      </geometry>
+    </visual>
+  </link>
+  <joint name="joint_prop_4" type="continuous">
+    <parent link="base_link"/>
+    <child link="prop_4"/>
+    <origin xyz="0.060 0.060 0.018" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+
+</robot>

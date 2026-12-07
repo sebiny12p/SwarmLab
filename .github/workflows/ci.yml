@@ -1,0 +1,41 @@
+name: SwarmLab CI Regression Suite
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies for Raylib & CMake
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build \
+            libasound2-dev libx11-dev libxrandr-dev libxi-dev \
+            libgl1-mesa-dev libglu1-mesa-dev libxcursor-dev libxinerama-dev
+
+      - name: Configure CMake
+        run: |
+          cmake -S simulator -B simulator/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build SwarmLab & Unit Tests
+        run: |
+          cmake --build simulator/build --target swarmlab_tests SwarmLab -j 4
+
+      - name: Run Aerodynamic & Swarm Unit Tests
+        run: |
+          ./simulator/build/swarmlab_tests
+
+      - name: Verify Python Hardware Bridge & Analysis Scripts Syntax
+        run: |
+          python3 -m py_compile hardware/swarm_hil_bridge.py
+          python3 -m py_compile hardware/crossing_scenarios_real.py
+          python3 -m py_compile hardware/lighthouse_geometry.py
+          python3 -m py_compile hardware/tests/test_lighthouse_geometry.py
+          python3 -m py_compile analysis/generate_flight_report.py

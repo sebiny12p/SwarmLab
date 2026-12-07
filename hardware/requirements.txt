@@ -1,0 +1,15 @@
+# SwarmLab Hardware & Bridge Dependencies
+
+# Core & Simulation Bridge (required for UDP bridge and mock dry-run)
+pyyaml>=6.0
+numpy>=1.22.0
+
+# Hardware Flight Execution via Crazyradio (Crazyflie 2.1 & Crazyflie Bolt)
+cflib>=0.1.26
+
+# Heavy Quadrotor Leader via MAVLink / PX4 (Optional: HEAVY_QUAD)
+pymavlink>=2.4.40
+
+# Log Analysis & Legacy Standalone Flight Scripts
+matplotlib>=3.5.0
+pygame>=2.1.0
