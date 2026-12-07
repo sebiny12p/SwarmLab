@@ -35,7 +35,11 @@ jobs:
       - name: Verify Python Hardware Bridge & Analysis Scripts Syntax
         run: |
           python3 -m py_compile hardware/swarm_hil_bridge.py
-          python3 -m py_compile hardware/crossing_scenarios_real.py
+          python3 -m py_compile hardware/flash_lighthouse.py
           python3 -m py_compile hardware/lighthouse_geometry.py
+          python3 -m py_compile hardware/vat_heterogeneous_flocking_real.py
           python3 -m py_compile hardware/tests/test_lighthouse_geometry.py
+          python3 -m py_compile hardware/tests/test_stream_tracker.py
+          python3 -m py_compile hardware/tests/run_e2e.py
           python3 -m py_compile analysis/generate_flight_report.py
+          python3 hardware/tests/test_stream_tracker.py

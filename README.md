@@ -2,6 +2,8 @@
 
 Real-time 6-DOF heterogeneous quadrotor swarm simulator, aerodynamic wake-avoidance controller, and Crazyflie / Bolt Hardware-in-the-Loop (HIL) ground station.
 
+> **Note:** This is the public, clean-room release of the software developed by **Pavlos-Sebastian Paris** and **Jinkai Liu** for heterogeneous UAV swarm research conducted at **INRIA / INSA Lyon**. It contains only original code authored by the project team and open-source dependencies (`Raylib`, `cflib`, `NumPy`, `Matplotlib`), with all institution-owned scripts, hardware addresses, and internal calibration files excluded.
+
 ## Features
 - **6-DOF Quaternion Dynamics & URDF Tiers**: Supports micro (`27 g`), mid-tier (`350 g`), and heavy (`2.0 kg`) quadrotor models with dynamic thrust-to-RPM coupling and Cheeseman–Bennett ground effect.
 - **Explainable Rotor Downwash & Crash Physics**: Actuator-disk + turbulent Gaussian downwash jets, 4-rotor differential shear torques, floor-impingement radial wall-jet outwash, and physical collision/flip/floor-slam crash dynamics.
