@@ -10,22 +10,22 @@ Real-time 6-DOF heterogeneous quadrotor swarm simulator, aerodynamic wake-avoida
   <img src="docs/images/swarmlab_demo.gif" alt="SwarmLab 3D Simulation & Aerodynamic Downwash Demo" width="820" />
 </p>
 
+## System & Software Architecture
+
+<p align="center">
+  <img src="docs/images/architecture_system.png" alt="SwarmLab Modular C++20 Simulator & HIL Architecture" width="860" />
+</p>
+
+<p align="center">
+  <img src="docs/images/architecture_cpp_core.png" alt="SwarmLab C++20 Shared Static Library & Build Targets" width="860" />
+</p>
+
 ## Features
 - **6-DOF Quaternion Dynamics & URDF Tiers**: Supports micro (`27 g`), mid-tier (`350 g`), and heavy (`2.0 kg`) quadrotor models with dynamic thrust-to-RPM coupling and Cheeseman–Bennett ground effect.
 - **Explainable Rotor Downwash & Crash Physics**: Actuator-disk + turbulent Gaussian downwash jets, 4-rotor differential shear torques, floor-impingement radial wall-jet outwash, and physical collision/flip/floor-slam crash dynamics.
 - **Heterogeneous VAT Flocking**: Extends the Vásárhelyi-with-Attraction (VAT) flocking law with tier-scaled anisotropic wake-avoidance ellipsoids, Escort Ring, V-Wedge, and per-drone 3D line sweeps.
 - **Hardware-in-the-Loop (HIL) Bridge (`hardware/swarm_hil_bridge.py`)**: Non-blocking localhost UDP bridge to Bitcraze `cflib` (`SyncCrazyflie` + `HighLevelCommander`) with Lighthouse V2 localization, live pre-flight checks, RTH anti-stacking landing, and Lighthouse config tools.
 - **Telemetry & 3D Replay**: 40-column CSV flight recording, interactive 3D replay scrubbing, and automated 4-panel post-flight plotting (`analysis/generate_flight_report.py`).
-
-## Aerodynamic Model & Scalability Results
-
-<p align="center">
-  <img src="docs/images/wind_model.png" alt="Explainable Aerodynamic Wind Model & Avoidance Envelopes" width="820" />
-</p>
-
-<p align="center">
-  <img src="docs/images/scalability_robustness.png" alt="Monte Carlo Fleet Scalability & Disturbance Robustness" width="820" />
-</p>
 
 ## Quick Start
 
