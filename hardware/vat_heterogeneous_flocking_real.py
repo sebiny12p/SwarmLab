@@ -1,16 +1,35 @@
 #!/usr/bin/env python3
 """
-SwarmLab Lyon / SwarmLab CITI Lab — Post-Experimental Heterogeneous VAT Flocking Controller
+SwarmLab — Heterogeneous VAT Flocking Controller
 Implements Bonnefond's VAT Flocking Model (Vasarhelyi + Attraction, IROS 2021 & PhD Thesis 2023)
-updated with Drone-Type-Specific Anisotropic Avoidance Envelopes calibrated from & Sim data:
+updated with Drone-Type-Specific Anisotropic Avoidance Envelopes calibrated from simulation & flight data:
   - Crazyflie 2.1 (27g):   R_xy = 0.28m, Z_down = 0.38m, Z_up = 0.16m
   - Crazyflie Bolt (350g): R_xy = 0.40m, Z_down = 1.30m, Z_up = 0.20m
-  - HEAVY_QUAD (2.0kg):         R_xy = 0.70m, Z_down = 2.20m, Z_up = 0.25m
+  - Heavy Quad (2.0kg):    R_xy = 0.70m, Z_down = 2.20m, Z_up = 0.25m
 """
 
 import numpy as np
 import math
-import utils.maths as maths
+
+
+def _unit_vec(v):
+    norm = float(np.linalg.norm(v))
+    if norm < 1e-6:
+        return np.zeros_like(v, dtype=float)
+    return v / norm
+
+
+def _vel_decay_lin_sqrt(dist, p, acc, vmax, r0):
+    """Vasarhelyi (2018) / Bonnefond (2021) piecewise linear-sqrt braking curve."""
+    d = dist - r0
+    if d <= 0.0:
+        return 0.0
+    a_p2 = acc / (p * p) if p > 1e-6 else 0.0
+    if d < a_p2:
+        val = d * p
+    else:
+        val = math.sqrt(max(0.0, 2.0 * acc * d - (acc / p) ** 2))
+    return min(vmax, val) if vmax > 0.0 else val
 
 # Calibrated Heterogeneous Avoidance Envelopes per Drone Type (from & Simulation Experiments)
 HETEROGENEOUS_AVOIDANCE_PROFILES = {
@@ -122,7 +141,7 @@ def compute_vat_heterogeneous_velocity(
     kappa = max(0.25, min(2.0, float(envelope_scale)))
 
     # 1. Self-propulsion term
-    v_spp = v_flock * maths.unitVect(vel_i)
+    v_spp = v_flock * _unit_vec(vel_i)
 
     # 2. Drone-type-specific heterogeneous avoidance (replaces homogeneous spherical repulsion)
     v_avoid = compute_heterogeneous_aero_avoidance(positions, drone_types, which_uri, envelope_scale=kappa)
@@ -151,7 +170,7 @@ def compute_vat_heterogeneous_velocity(
         v_diff = velocities[uri_j] - vel_i
         speed_diff = float(np.linalg.norm(v_diff))
         if speed_diff > 1e-4:
-            v_allow = max(v_frict, maths.VelDecayLinSqrt(dist, p_frict, acc_frict, vmax, r0_frict))
+            v_allow = max(v_frict, _vel_decay_lin_sqrt(dist, p_frict, acc_frict, vmax, r0_frict))
             if speed_diff > v_allow:
                 v_frict_vec += c_frict * (speed_diff - v_allow) * (v_diff / speed_diff)
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SwarmLab / SwarmLab Lyon Swarm Hardware-in-the-Loop (HIL) Flight Bridge
+SwarmLab Hardware-in-the-Loop (HIL) Flight Bridge
 Heterogeneous fleet dispatcher between SwarmLab and:
   1. Crazyflie 2.1 (27g micro quadrotors) via cflib & Lighthouse
   2. Crazyflie Bolt (200g medium quadrotor) via cflib

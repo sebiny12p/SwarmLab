@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SwarmLab / SwarmLab Lyon SwarmLab — One-Click Lighthouse Config Flasher
+SwarmLab — One-Click Lighthouse Config Flasher
 Scans for a Crazyflie / Bolt address across radio channels, flashes & persists
 the given Lighthouse V2 config.yaml (4-BS or 16-BS firmware), verifies readback,
 and optionally migrates the drone to radio channel 80.
