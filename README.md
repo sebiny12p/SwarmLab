@@ -1,8 +1,14 @@
 # SwarmLab
 
+[![SwarmLab CI](https://github.com/sebiny12p/SwarmLab/actions/workflows/ci.yml/badge.svg)](https://github.com/sebiny12p/SwarmLab/actions/workflows/ci.yml)
+
 Real-time 6-DOF heterogeneous quadrotor swarm simulator, aerodynamic wake-avoidance controller, and Crazyflie / Bolt Hardware-in-the-Loop (HIL) ground station.
 
-> **Note:** This is the public, clean-room release of the software developed by **Pavlos-Sebastian Paris** and **Jinkai Liu** for heterogeneous UAV swarm research conducted at **INRIA / INSA Lyon**. It contains only original code authored by the project team and open-source dependencies (`Raylib`, `cflib`, `NumPy`, `Matplotlib`), with all institution-owned scripts, hardware addresses, and internal calibration files excluded.
+> **Note:** This is the public, clean-room release of the software developed by **Pavlos-Sebastian Paris** and **Jinkai Liu** for heterogeneous UAV swarm research at **INRIA / INSA Lyon**. It contains only original code authored by our team and open-source dependencies (`Raylib`, `cflib`, `NumPy`, `Matplotlib`), with all institution-owned scripts, hardware addresses, and internal calibration files excluded.
+
+<p align="center">
+  <img src="docs/images/swarmlab_demo.gif" alt="SwarmLab 3D Simulation & Aerodynamic Downwash Demo" width="820" />
+</p>
 
 ## Features
 - **6-DOF Quaternion Dynamics & URDF Tiers**: Supports micro (`27 g`), mid-tier (`350 g`), and heavy (`2.0 kg`) quadrotor models with dynamic thrust-to-RPM coupling and Cheeseman–Bennett ground effect.
@@ -10,6 +16,16 @@ Real-time 6-DOF heterogeneous quadrotor swarm simulator, aerodynamic wake-avoida
 - **Heterogeneous VAT Flocking**: Extends the Vásárhelyi-with-Attraction (VAT) flocking law with tier-scaled anisotropic wake-avoidance ellipsoids, Escort Ring, V-Wedge, and per-drone 3D line sweeps.
 - **Hardware-in-the-Loop (HIL) Bridge (`hardware/swarm_hil_bridge.py`)**: Non-blocking localhost UDP bridge to Bitcraze `cflib` (`SyncCrazyflie` + `HighLevelCommander`) with Lighthouse V2 localization, live pre-flight checks, RTH anti-stacking landing, and Lighthouse config tools.
 - **Telemetry & 3D Replay**: 40-column CSV flight recording, interactive 3D replay scrubbing, and automated 4-panel post-flight plotting (`analysis/generate_flight_report.py`).
+
+## Aerodynamic Model & Scalability Results
+
+<p align="center">
+  <img src="docs/images/wind_model.png" alt="Explainable Aerodynamic Wind Model & Avoidance Envelopes" width="820" />
+</p>
+
+<p align="center">
+  <img src="docs/images/scalability_robustness.png" alt="Monte Carlo Fleet Scalability & Disturbance Robustness" width="820" />
+</p>
 
 ## Quick Start
 
