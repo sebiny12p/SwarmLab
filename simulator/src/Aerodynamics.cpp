@@ -70,11 +70,11 @@ void AirflowParticleSystem::update(float dt, const std::vector<Drone>& drones, c
                     std::cos(ang) * swirl + from_drone_center.z * 1.3f
                 };
 
-                p.max_life = dis_life(rng_) * 0.72f;
+                p.max_life = dis_life(rng_);
                 p.life = p.max_life;
-                p.base_color = (drone.type() == DroneType::HEAVY_QUAD) ? Color{255, 105, 45, 165} :
-                               (drone.type() == DroneType::BOLT)  ? Color{55, 205, 255, 145} :
-                                                                    Color{110, 240, 150, 115};
+                p.base_color = (drone.type() == DroneType::HEAVY_QUAD) ? Color{255, 95, 35, 225} :
+                               (drone.type() == DroneType::BOLT)  ? Color{45, 200, 255, 205} :
+                                                                    Color{110, 245, 150, 175};
 
                 particles_.push_back(p);
             }
@@ -89,31 +89,18 @@ void AirflowParticleSystem::update(float dt, const std::vector<Drone>& drones, c
             continue;
         }
 
-        // Smooth turbulent jet deceleration & radial spreading in mid-air
-        if (it->position.y > 0.045f) {
-            float air_damp = std::max(0.0f, 1.0f - 1.15f * dt);
-            it->velocity.y *= air_damp;
-            it->velocity.x *= (1.0f + 0.35f * dt);
-            it->velocity.z *= (1.0f + 0.35f * dt);
-        }
+        // Turbulent jet spreading and downward acceleration
+        it->velocity.y -= 2.8f * dt;
+        it->velocity.x *= (1.0f + 0.5f * dt);
+        it->velocity.z *= (1.0f + 0.5f * dt);
         it->position += it->velocity * dt;
 
-        // Ground impingement outwash (smooth wall-jet along floor without runaway acceleration)
+        // Ground impingement outwash (wall jet along floor)
         if (it->position.y <= 0.035f) {
             it->position.y = 0.035f;
-            if (it->velocity.y < -0.5f) {
-                float h_spd = std::hypot(it->velocity.x, it->velocity.z);
-                float boost = std::min(3.2f, std::abs(it->velocity.y) * 0.42f);
-                if (h_spd > 0.05f) {
-                    float target_h = std::min(4.2f, h_spd + boost);
-                    it->velocity.x *= (target_h / h_spd);
-                    it->velocity.z *= (target_h / h_spd);
-                }
-            }
             it->velocity.y = 0.0f;
-            float floor_damp = std::max(0.0f, 1.0f - 2.2f * dt);
-            it->velocity.x *= floor_damp;
-            it->velocity.z *= floor_damp;
+            it->velocity.x *= 1.35f;
+            it->velocity.z *= 1.35f;
         }
 
         if (it->position.x < arena.min_x() || it->position.x > arena.max_x() ||
@@ -131,9 +118,9 @@ void AirflowParticleSystem::render() const {
     for (const auto& p : particles_) {
         float alpha = std::clamp(p.life / p.max_life, 0.0f, 1.0f);
         Color col = p.base_color;
-        col.a = static_cast<unsigned char>(alpha * alpha * p.base_color.a);
+        col.a = static_cast<unsigned char>(alpha * p.base_color.a);
 
-        Vec3 tail = p.position - p.velocity.clamped(3.6f) * 0.015f;
+        Vec3 tail = p.position - p.velocity * 0.028f;
         DrawLine3D(tail, p.position, col);
         DrawPoint3D(p.position, col);
     }
