@@ -210,7 +210,7 @@ void LiveBridge::broadcast_telemetry(const Swarm& swarm, SimulationConfig& confi
                               (config.bridge.hil_cmd == HILFlightCommand::LAND)  ? "LAND" : "GROUND";
 
     oss << "{\"t\":" << config.state.current_time
-        << ",\"lead_id\":" << config.display.selected_drone_id
+        << ",\"lead_id\":" << config.display.leader_drone_id
         << ",\"mode\":" << static_cast<int>(config.flocking.formation_mode)
         << ",\"hil_cmd\":\"" << hil_cmd_str << "\""
         << ",\"hil_seq\":" << config.bridge.hil_cmd_seq
@@ -430,6 +430,7 @@ void LiveBridge::poll_hardware_feedback(Swarm& swarm, SimulationConfig& config, 
         swarm.set_fleet_counts(n_heavy_quad, n_bolt, n_cf, config.bridge.hil_cmd != HILFlightCommand::FLY);
         if (!swarm.drones().empty()) {
             config.display.selected_drone_id = swarm.drones().front().id();
+            config.display.leader_drone_id = swarm.drones().front().id();
         }
         std::ostringstream msg_ss;
         msg_ss << "FLEET SYNCED: " << n_cf << " CF, " << n_bolt << " BOLT, " << n_heavy_quad << " HEAVY_QUAD";

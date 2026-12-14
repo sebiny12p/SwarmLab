@@ -401,6 +401,13 @@ void Renderer3D::handle_mouse_input(Swarm& swarm, SimulationConfig& config) {
     float hz = std::max(0.5f, swarm.arena().config().length * 0.5f - 0.35f);
     float max_y = std::max(0.6f, swarm.arena().config().height - 0.20f);
 
+    bool is_leader_mode = (config.crossing_scenario.mode == ScenarioMode::INTERACTIVE_SWARM) &&
+                          (config.flocking.formation_mode == FormationMode::ESCORT_RING ||
+                           config.flocking.formation_mode == FormationMode::V_FORMATION);
+    if (!is_leader_mode || IsKeyPressed(KEY_ESCAPE)) {
+        config.display.pick_leader_mode = false;
+    }
+
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !over_ui) {
         Ray ray = GetMouseRay(mp, camera_);
 
@@ -466,6 +473,13 @@ void Renderer3D::handle_mouse_input(Swarm& swarm, SimulationConfig& config) {
 
         if (hit_drone_id != -1) {
             config.display.selected_drone_id = hit_drone_id;
+            if (config.display.pick_leader_mode && is_leader_mode) {
+                config.display.leader_drone_id = hit_drone_id;
+                config.virtual_obstacle.is_leader = false;
+                config.display.pick_leader_mode = false;
+                config.state.export_status_msg = TextFormat("DRONE #%d IS NOW THE SWARM LEADER!", hit_drone_id);
+                config.state.export_status_timer = 3.0f;
+            }
         } else if (config.display.waypoint_mode == WaypointMode::MANUAL_CLICK &&
                    config.crossing_scenario.mode == ScenarioMode::INTERACTIVE_SWARM) {
             float plane_y = swarm.arena().config().height * 0.55f;
@@ -870,8 +884,12 @@ void Renderer3D::update_camera(SimulationConfig& config, const Swarm& swarm) {
     // 3. CHASE CAMERA (SELECTED LEADER)
     else if (config.display.camera_preset == CameraPreset::CHASE_HEAVY_QUAD) {
         const Drone* leader = nullptr;
+        int chase_id = (config.flocking.formation_mode == FormationMode::ESCORT_RING ||
+                        config.flocking.formation_mode == FormationMode::V_FORMATION)
+                           ? config.display.leader_drone_id
+                           : config.display.selected_drone_id;
         for (const auto& d : swarm.drones()) {
-            if (d.id() == config.display.selected_drone_id) { leader = &d; break; }
+            if (d.id() == chase_id) { leader = &d; break; }
         }
         if (!leader) {
             for (const auto& d : swarm.drones()) {
@@ -1113,8 +1131,13 @@ void Renderer3D::draw_drone(const Drone& drone, const SimulationConfig& config) 
         DrawCircle3D(pos, prof.visual_radius * 2.4f + pulse, Vector3{0, 1, 0}, 0.0f, Color{255, 80, 20, 200});
     }
 
+    bool has_leader_role = (config.crossing_scenario.mode == ScenarioMode::INTERACTIVE_SWARM) &&
+                           (config.flocking.formation_mode == FormationMode::ESCORT_RING ||
+                            config.flocking.formation_mode == FormationMode::V_FORMATION) &&
+                           !(config.virtual_obstacle.enabled && config.virtual_obstacle.is_leader);
+    bool is_leader = has_leader_role && (drone.id() == disp_cfg.leader_drone_id);
     bool is_selected = (drone.id() == disp_cfg.selected_drone_id);
-    if (is_selected) {
+    if (is_leader) {
         Color ring_col = config.leader.is_anchored ? Color{255, 120, 30, 180} : Color{255, 215, 0, 160};
         Color ring2_col = config.leader.is_anchored ? Color{255, 160, 50, 230} : Color{255, 240, 80, 220};
         Color reticle_col = config.leader.is_anchored ? Color{255, 130, 40, 220} : Color{255, 215, 0, 210};
@@ -1122,6 +1145,12 @@ void Renderer3D::draw_drone(const Drone& drone, const SimulationConfig& config) 
         DrawCircle3D(Vector3{pos.x, 0.03f, pos.z}, prof.visual_radius * 2.8f, Vector3{1.0f, 0.0f, 0.0f}, 90.0f, ring_col);
         DrawCircle3D(Vector3{pos.x, 0.03f, pos.z}, prof.visual_radius * 1.6f, Vector3{1.0f, 0.0f, 0.0f}, 90.0f, ring2_col);
         DrawCircle3D(Vector3{pos.x, pos.y - 0.03f, pos.z}, prof.visual_radius * 2.0f, Vector3{1.0f, 0.0f, 0.0f}, 90.0f, reticle_col);
+    }
+    if (is_selected && !is_leader) {
+        Color sel_col = Color{0, 225, 255, 190};
+        Color sel2_col = Color{90, 240, 255, 235};
+        DrawCircle3D(Vector3{pos.x, 0.03f, pos.z}, prof.visual_radius * 2.3f, Vector3{1.0f, 0.0f, 0.0f}, 90.0f, sel_col);
+        DrawCircle3D(Vector3{pos.x, pos.y - 0.03f, pos.z}, prof.visual_radius * 1.8f, Vector3{1.0f, 0.0f, 0.0f}, 90.0f, sel2_col);
     }
 
     DrawSphere(pos, prof.visual_radius * 0.85f, body_col);
@@ -2220,6 +2249,30 @@ void Renderer3D::draw_ui_panel(SimulationConfig& config, Swarm& swarm) {
             }
             cy += 31;
 
+            if (fm == FormationMode::ESCORT_RING || fm == FormationMode::V_FORMATION) {
+                bool tripod_lead = (config.virtual_obstacle.enabled && config.virtual_obstacle.is_leader);
+                int cur_lead = config.display.leader_drone_id;
+                int cur_sel = config.display.selected_drone_id;
+                const char* pick_lbl = config.display.pick_leader_mode ? "CLICK DRONE IN 3D..." : "Pick New Leader";
+                Color pick_col = config.display.pick_leader_mode ? Color{225, 155, 20, 255} : Color{52, 68, 96, 255};
+                if (DrawButton(Rectangle{static_cast<float>(cx), static_cast<float>(cy), half_w, 24.0f}, pick_lbl, pick_col, 10)) {
+                    config.display.pick_leader_mode = !config.display.pick_leader_mode;
+                }
+                bool sel_is_lead = (!tripod_lead && cur_sel == cur_lead);
+                const char* promote_lbl = sel_is_lead ? TextFormat("Leader: #%d", cur_lead)
+                                                      : TextFormat("Make #%d Leader", cur_sel);
+                Color promote_col = sel_is_lead ? Color{195, 145, 25, 255} : Color{40, 56, 82, 255};
+                if (DrawButton(Rectangle{static_cast<float>(cx) + half_w + 6.0f, static_cast<float>(cy), half_w, 24.0f},
+                               promote_lbl, promote_col, 10)) {
+                    config.display.leader_drone_id = cur_sel;
+                    config.virtual_obstacle.is_leader = false;
+                    config.display.pick_leader_mode = false;
+                    config.state.export_status_msg = TextFormat("DRONE #%d IS NOW THE SWARM LEADER!", cur_sel);
+                    config.state.export_status_timer = 3.0f;
+                }
+                cy += 29;
+            }
+
             if (fm == FormationMode::ESCORT_RING) {
                 if (DrawButton(Rectangle{static_cast<float>(cx), static_cast<float>(cy), half_w, 24.0f},
                                "Leader: Mobile", !config.leader.is_anchored ? Color{35, 125, 180, 255} : Color{38, 46, 64, 255}, 11)) {
@@ -2949,11 +3002,16 @@ void Renderer3D::render(Swarm& swarm, SimulationConfig& config) {
             }
         }
     } else {
+        bool has_leader_mode = (config.crossing_scenario.mode == ScenarioMode::INTERACTIVE_SWARM) &&
+                               (config.flocking.formation_mode == FormationMode::ESCORT_RING ||
+                                config.flocking.formation_mode == FormationMode::V_FORMATION) &&
+                               !(config.virtual_obstacle.enabled && config.virtual_obstacle.is_leader);
         for (const auto& d : swarm.drones()) {
             std::string hw_lbl = swarm.hardware_label_for(d.id());
             bool has_hw = !hw_lbl.empty();
             bool is_sel = (d.id() == config.display.selected_drone_id);
-            if (!is_sel && !has_hw) continue;
+            bool is_lead = has_leader_mode && (d.id() == config.display.leader_drone_id);
+            if (!is_sel && !is_lead && !has_hw) continue;
 
             Vector2 tag_pos = GetWorldToScreen(Vector3{d.position().x, d.position().y + d.profile().visual_radius * 2.0f + 0.18f, d.position().z}, camera_);
             tag_pos.x /= g_ui_scale;
@@ -2964,10 +3022,14 @@ void Renderer3D::render(Swarm& swarm, SimulationConfig& config) {
                 const char* type_str = (d.type() == DroneType::HEAVY_QUAD) ? "Heavy 2.0kg" :
                                        (d.type() == DroneType::BOLT)  ? "Bolt 350g" : "Crazyflie 27g";
                 const char* tag_text = has_hw
-                    ? TextFormat("#%d -> %s (%s %.2fV)", d.id(), hw_lbl.c_str(), lh_ok ? "LH OK" : "NO LH", vbat)
-                    : TextFormat("INSPECTING #%d [%s]", d.id(), type_str);
-                Color bdr_col = has_hw ? (lh_ok ? Color{0, 225, 255, 235} : Color{255, 165, 45, 235}) : Color{255, 215, 0, 220};
-                Color txt_col = has_hw ? (lh_ok ? Color{140, 245, 255, 255} : Color{255, 200, 95, 255}) : Color{255, 225, 40, 255};
+                    ? TextFormat("%s#%d -> %s (%s %.2fV)", is_lead ? "LEADER " : "", d.id(), hw_lbl.c_str(), lh_ok ? "LH OK" : "NO LH", vbat)
+                    : (is_lead && is_sel) ? TextFormat("LEADER & SELECTED #%d [%s]", d.id(), type_str)
+                    : is_lead             ? TextFormat("LEADER #%d [%s]", d.id(), type_str)
+                                          : TextFormat("SELECTED #%d [%s]", d.id(), type_str);
+                Color bdr_col = has_hw ? (lh_ok ? Color{0, 225, 255, 235} : Color{255, 165, 45, 235})
+                                       : is_lead ? Color{255, 215, 0, 230} : Color{0, 225, 255, 220};
+                Color txt_col = has_hw ? (lh_ok ? Color{140, 245, 255, 255} : Color{255, 200, 95, 255})
+                                       : is_lead ? Color{255, 225, 40, 255} : Color{140, 245, 255, 255};
                 int tw = MeasureUIText(tag_text, 11);
                 DrawRectangleRounded(Rectangle{tag_pos.x - (tw / 2) - 6, tag_pos.y - 12, static_cast<float>(tw + 12), 20.0f}, 0.3f, 4, Color{18, 24, 36, 235});
                 DrawRectangleRoundedLines(Rectangle{tag_pos.x - (tw / 2) - 6, tag_pos.y - 12, static_cast<float>(tw + 12), 20.0f}, 0.3f, 4, 1.0f, bdr_col);
@@ -2997,6 +3059,15 @@ void Renderer3D::render(Swarm& swarm, SimulationConfig& config) {
 
     // 7. Presentation Status & Alert Banners (below top bar)
     int banner_y = 56;
+    if (config.display.pick_leader_mode) {
+        const char* pick_msg = "PICK LEADER MODE: CLICK ANY DRONE IN 3D TO MAKE IT LEADER (ESC TO CANCEL)";
+        int ptw = MeasureUIText(pick_msg, 12);
+        int pbx = (screen_width_ - 360) / 2 - (ptw / 2) - 12;
+        DrawRectangleRounded(Rectangle{static_cast<float>(pbx), static_cast<float>(banner_y), static_cast<float>(ptw + 24), 24.0f}, 0.35f, 4, Color{95, 65, 12, 242});
+        DrawRectangleRoundedLines(Rectangle{static_cast<float>(pbx), static_cast<float>(banner_y), static_cast<float>(ptw + 24), 24.0f}, 0.35f, 4, 1.5f, Color{255, 215, 45, 255});
+        DrawUIText(pick_msg, pbx + 12, banner_y + 6, 12, Color{255, 240, 160, 255});
+        banner_y += 30;
+    }
     int crashed_cnt = 0;
     for (const auto& d : swarm.drones()) {
         if (d.is_crashed()) crashed_cnt++;

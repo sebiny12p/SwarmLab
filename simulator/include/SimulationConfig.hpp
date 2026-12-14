@@ -137,7 +137,9 @@ struct DisplayConfig {
     CameraPreset camera_preset = CameraPreset::FREE_ORBIT;
     WaypointMode waypoint_mode = WaypointMode::FIGURE_8;
     int graph_mode = 0;             // 0: Speed & Incursions, 1: Min Clearance Distance
-    int selected_drone_id = 0;      // ID of selected drone in 3D / Drone Inspector
+    int selected_drone_id = 0;      // ID of selected drone in 3D / Drone Inspector / Line Sweep
+    int leader_drone_id = 0;        // ID of active leader drone in leader-based formation modes
+    bool pick_leader_mode = false;  // When true, clicking a drone in 3D promotes it to leader
     int ui_tab = 0;                 // 0: Scenario, 1: Arena & Fleet, 2: Telemetry
     bool show_settings_modal = false;
     int settings_tab = 0;           // 0: VAT Gains, 1: Bridge & Ports, 2: App Prefs

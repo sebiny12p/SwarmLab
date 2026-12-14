@@ -27,7 +27,7 @@ float vel_decay_lin_sqrt(float dist, float p, float acc, float v_max, float r0) 
 
 Swarm::Swarm(const SimulationConfig& config)
     : arena_(config.arena),
-      active_leader_id_(config.display.selected_drone_id),
+      active_leader_id_(config.display.leader_drone_id),
       active_formation_mode_(config.flocking.formation_mode),
       leader_transition_timer_(LEADER_TRANSITION_DURATION) {
     spawn_fleet(config.fleet);
@@ -53,7 +53,7 @@ void Swarm::reset(const SimulationConfig& config) {
     max_thrust_demand_ = 1.0f;
     history_timer_ = 0.0f;
     total_sim_time_ = 0.0f;
-    active_leader_id_ = config.display.selected_drone_id;
+    active_leader_id_ = config.display.leader_drone_id;
     active_formation_mode_ = config.flocking.formation_mode;
     leader_transition_timer_ = LEADER_TRANSITION_DURATION;
     transition_start_pos_.clear();
@@ -1005,7 +1005,18 @@ void Swarm::update(float dt, const SimulationConfig& config) {
 
     tripod_is_leader_ = (config.virtual_obstacle.enabled && config.virtual_obstacle.is_leader);
     tripod_leader_pos_ = Vec3{config.virtual_obstacle.x, config.virtual_obstacle.y, config.virtual_obstacle.z};
-    int eff_leader_id = tripod_is_leader_ ? -99 : config.display.selected_drone_id;
+    int leader_id = config.display.leader_drone_id;
+    if (!drones_.empty()) {
+        bool leader_exists = false;
+        for (const auto& d : drones_) {
+            if (d.id() == leader_id) { leader_exists = true; break; }
+        }
+        if (!leader_exists) {
+            leader_id = drones_.front().id();
+            const_cast<SimulationConfig&>(config).display.leader_drone_id = leader_id;
+        }
+    }
+    int eff_leader_id = tripod_is_leader_ ? -99 : leader_id;
 
     if (config.crossing_scenario.mode == ScenarioMode::INTERACTIVE_SWARM) {
         int follower_count = 0;
