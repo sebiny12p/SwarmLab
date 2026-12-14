@@ -411,8 +411,45 @@ void Renderer3D::handle_mouse_input(Swarm& swarm, SimulationConfig& config) {
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !over_ui) {
         Ray ray = GetMouseRay(mp, camera_);
 
-        // 1. Check 3D drag hit on selected drone's Line Sweep endpoints/center (works alongside sliders!)
-        if (config.crossing_scenario.mode == ScenarioMode::INTERACTIVE_SWARM) {
+        // 1. Check 3D drag hit on any active Line Sweep endpoints, center, or line segment (skip when picking a leader)
+        if (config.crossing_scenario.mode == ScenarioMode::INTERACTIVE_SWARM && !config.display.pick_leader_mode) {
+            auto ray_segment_dist = [](const Ray& r, Vector3 a, Vector3 b, float& out_ray_t) -> float {
+                Vector3 rd = r.direction;
+                float rlen = std::sqrt(rd.x * rd.x + rd.y * rd.y + rd.z * rd.z);
+                if (rlen < 1e-6f) { out_ray_t = 0.0f; return 1e9f; }
+                rd.x /= rlen; rd.y /= rlen; rd.z /= rlen;
+
+                Vector3 u{b.x - a.x, b.y - a.y, b.z - a.z};
+                Vector3 w0{a.x - r.position.x, a.y - r.position.y, a.z - r.position.z};
+                float aa = u.x * u.x + u.y * u.y + u.z * u.z;
+                float bb = u.x * rd.x + u.y * rd.y + u.z * rd.z;
+                float dd = u.x * w0.x + u.y * w0.y + u.z * w0.z;
+                float ee = rd.x * w0.x + rd.y * w0.y + rd.z * w0.z;
+                float denom = aa - bb * bb;
+                float s = 0.0f;
+                if (aa > 1e-6f) {
+                    if (denom > 1e-6f) {
+                        s = std::clamp((bb * ee - dd) / denom, 0.0f, 1.0f);
+                    } else {
+                        s = std::clamp(-dd / aa, 0.0f, 1.0f);
+                    }
+                }
+                float t = std::max(0.0f, s * bb + ee);
+                if (t == 0.0f && aa > 1e-6f) {
+                    s = std::clamp(-dd / aa, 0.0f, 1.0f);
+                }
+                out_ray_t = t;
+                Vector3 ps{a.x + s * u.x, a.y + s * u.y, a.z + s * u.z};
+                Vector3 pr{r.position.x + t * rd.x, r.position.y + t * rd.y, r.position.z + t * rd.z};
+                float dx_ = ps.x - pr.x, dy_ = ps.y - pr.y, dz_ = ps.z - pr.z;
+                return std::sqrt(dx_ * dx_ + dy_ * dy_ + dz_ * dz_);
+            };
+
+            DragTarget best_line_target = DragTarget::NONE;
+            int best_line_drone = -1;
+            float best_line_y = 1.0f;
+            float best_line_dist = 1e9f;
+
             for (const auto& lp : config.line_patrols) {
                 if (!lp.active) continue;
                 float rad = lp.angle_deg * (3.14159265f / 180.0f);
@@ -426,26 +463,44 @@ void Renderer3D::handle_mouse_input(Swarm& swarm, SimulationConfig& config) {
                 Vector3 p0{std::clamp(lp.x - dx, -hx, hx), std::clamp(ly - dy, 0.30f, max_y), std::clamp(lp.z - dz, -hz, hz)};
                 Vector3 p1{std::clamp(lp.x + dx, -hx, hx), std::clamp(ly + dy, 0.30f, max_y), std::clamp(lp.z + dz, -hz, hz)};
                 Vector3 pc{lp.x, ly, lp.z};
-                if (GetRayCollisionSphere(ray, p0, 0.16f).hit) {
-                    drag_target_ = DragTarget::LINE_P0;
-                    drag_drone_id_ = lp.drone_id;
-                    drag_plane_y_ = ly;
-                    config.display.selected_drone_id = lp.drone_id;
-                    return;
+
+                RayCollision c0 = GetRayCollisionSphere(ray, p0, 0.20f);
+                if (c0.hit && c0.distance < best_line_dist) {
+                    best_line_dist = c0.distance;
+                    best_line_target = DragTarget::LINE_P0;
+                    best_line_drone = lp.drone_id;
+                    best_line_y = ly;
                 }
-                if (GetRayCollisionSphere(ray, p1, 0.16f).hit) {
-                    drag_target_ = DragTarget::LINE_P1;
-                    drag_drone_id_ = lp.drone_id;
-                    drag_plane_y_ = ly;
-                    config.display.selected_drone_id = lp.drone_id;
-                    return;
+                RayCollision c1 = GetRayCollisionSphere(ray, p1, 0.20f);
+                if (c1.hit && c1.distance < best_line_dist) {
+                    best_line_dist = c1.distance;
+                    best_line_target = DragTarget::LINE_P1;
+                    best_line_drone = lp.drone_id;
+                    best_line_y = ly;
                 }
-                if (GetRayCollisionSphere(ray, pc, 0.15f).hit && lp.drone_id == config.display.selected_drone_id) {
-                    drag_target_ = DragTarget::LINE_CENTER;
-                    drag_drone_id_ = lp.drone_id;
-                    drag_plane_y_ = ly;
-                    return;
+                RayCollision cc = GetRayCollisionSphere(ray, pc, 0.20f);
+                if (cc.hit && cc.distance < best_line_dist) {
+                    best_line_dist = cc.distance;
+                    best_line_target = DragTarget::LINE_CENTER;
+                    best_line_drone = lp.drone_id;
+                    best_line_y = ly;
                 }
+                float seg_t = 0.0f;
+                float seg_d = ray_segment_dist(ray, p0, p1, seg_t);
+                if (seg_d < 0.16f && seg_t > 0.0f && seg_t < best_line_dist) {
+                    best_line_dist = seg_t;
+                    best_line_target = DragTarget::LINE_CENTER;
+                    best_line_drone = lp.drone_id;
+                    best_line_y = ly;
+                }
+            }
+
+            if (best_line_target != DragTarget::NONE) {
+                drag_target_ = best_line_target;
+                drag_drone_id_ = best_line_drone;
+                drag_plane_y_ = best_line_y;
+                config.display.selected_drone_id = best_line_drone;
+                return;
             }
         }
 
