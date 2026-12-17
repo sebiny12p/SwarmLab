@@ -42,30 +42,6 @@
       color: #f0f6ff;
       white-space: nowrap;
     }
-    .brand-sub {
-      font-size: 12px;
-      color: #8fa6c9;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .badge {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10.5px;
-      font-weight: 600;
-      letter-spacing: 0.03em;
-      padding: 4px 9px;
-      border-radius: 6px;
-      background: rgba(14, 165, 233, 0.12);
-      color: #38bdf8;
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      white-space: nowrap;
-    }
-    .badge.lab {
-      background: rgba(16, 185, 129, 0.11);
-      color: #34d399;
-      border-color: rgba(52, 211, 153, 0.28);
-    }
     a.btn, button.btn {
       display: inline-flex;
       align-items: center;
@@ -149,14 +125,8 @@
       font-size: 11.5px;
       color: #7d92b3;
     }
-    @media (max-width: 1180px) {
-      .brand-sub { display: none !important; }
-    }
-    @media (max-width: 860px) {
-      .badge.lab { display: none !important; }
-    }
     @media (max-width: 600px) {
-      .badge, .gh-btn { display: none !important; }
+      .gh-btn { display: none !important; }
       header { height: 42px; padding: 0 10px; }
     }
   </style>
@@ -167,9 +137,6 @@
       <a class="btn" tabindex="-1" href="https://sebiny12p.github.io/Portfolio/">&larr; Portfolio</a>
       <img src="icon.png" alt="SwarmLab" width="22" height="22" style="border-radius:5px;display:block;flex-shrink:0;" />
       <div class="brand-title">SwarmLab</div>
-      <div class="brand-sub">6-DOF Heterogeneous UAV Swarm &amp; Aerodynamic Wake Simulator</div>
-      <span class="badge lab">INSA Lyon / INRIA</span>
-      <span class="badge">C++20 &middot; WebAssembly</span>
     </div>
     <div class="right">
       <a class="btn gh-btn" tabindex="-1" href="https://github.com/sebiny12p/SwarmLab" target="_blank" rel="noopener">GitHub Repository</a>

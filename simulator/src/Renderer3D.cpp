@@ -21,6 +21,7 @@ static Font g_ui_font{};
 static bool g_has_ui_font = false;
 static bool g_modal_block_input = false;
 static float g_ui_scale = 1.0f;
+static float g_web_render_scale = 1.0f;
 static bool g_ui_clip_active = false;
 static Rectangle g_ui_clip_rec{0.0f, 0.0f, 0.0f, 0.0f};
 
@@ -408,7 +409,7 @@ Renderer3D::Renderer3D(int width, int height, const char* title, bool skip_intro
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
             "/System/Library/Fonts/Supplemental/Arial.ttf" }) {
         if (FileExists(font_path)) {
-            g_ui_font = LoadFontEx(font_path, 42, nullptr, 0);
+            g_ui_font = LoadFontEx(font_path, 64, nullptr, 0);
             if (g_ui_font.texture.id > 0) {
                 SetTextureFilter(g_ui_font.texture, TEXTURE_FILTER_BILINEAR);
                 g_has_ui_font = true;
@@ -2880,16 +2881,20 @@ void Renderer3D::render(Swarm& swarm, SimulationConfig& config) {
 #if defined(__EMSCRIPTEN__)
     {
         double css_w = 0.0, css_h = 0.0;
-        if (emscripten_get_element_css_size("#stage", &css_w, &css_h) == EMSCRIPTEN_RESULT_SUCCESS) {
-            int tw = std::max(960, static_cast<int>(std::round(css_w)));
-            int th = std::max(600, static_cast<int>(std::round(css_h)));
+        if (emscripten_get_element_css_size("#stage", &css_w, &css_h) == EMSCRIPTEN_RESULT_SUCCESS && css_w > 1.0 && css_h > 1.0) {
+            double dpr = std::clamp(emscripten_get_device_pixel_ratio(), 1.0, 2.0);
+            double ss = std::max(dpr, std::min(1.5, 2560.0 / css_w));
+            ss = std::clamp(ss, 1.0, 2.0);
+            g_web_render_scale = static_cast<float>(ss);
+            int tw = std::max(960, static_cast<int>(std::round(css_w * ss)));
+            int th = std::max(600, static_cast<int>(std::round(css_h * ss)));
             static bool s_initial_scale_set = false;
             if (tw != GetScreenWidth() || th != GetScreenHeight()) {
                 SetWindowSize(tw, th);
                 if (!s_initial_scale_set) {
                     s_initial_scale_set = true;
-                    if (th < 820) {
-                        config.display.ui_scale = 0.88f;
+                    if (css_h < 820.0) {
+                        config.display.ui_scale = 0.90f;
                     }
                 }
             }
@@ -2898,10 +2903,12 @@ void Renderer3D::render(Swarm& swarm, SimulationConfig& config) {
 #endif
     int real_w = GetScreenWidth();
     int real_h = GetScreenHeight();
-    float max_fit_w = static_cast<float>(real_w) / 960.0f;
-    float max_fit_h = static_cast<float>(real_h) / 560.0f;
+    float logical_w = static_cast<float>(real_w) / g_web_render_scale;
+    float logical_h = static_cast<float>(real_h) / g_web_render_scale;
+    float max_fit_w = logical_w / 960.0f;
+    float max_fit_h = logical_h / 560.0f;
     float max_safe_scale = std::max(0.85f, std::min({1.65f, max_fit_w, max_fit_h}));
-    g_ui_scale = std::clamp(config.display.ui_scale, 0.85f, max_safe_scale);
+    g_ui_scale = std::clamp(config.display.ui_scale, 0.85f, max_safe_scale) * g_web_render_scale;
 
     // Drag-and-drop Lighthouse .yaml config file support anywhere onto SwarmLab
     if (IsFileDropped()) {
