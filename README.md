@@ -21,7 +21,7 @@ Real-time 6-DOF heterogeneous quadrotor swarm simulator, aerodynamic wake-avoida
 </p>
 
 ## Features
-- **6-DOF Quaternion Dynamics & URDF Tiers**: Supports micro (`27 g`), mid-tier (`350 g`), and heavy (`2.0 kg`) quadrotor models with dynamic thrust-to-RPM coupling and Cheeseman–Bennett ground effect.
+- **6-DOF Quaternion Dynamics & URDF Tiers**: Supports micro (`27 g` Crazyflie), mid-tier (`350 g` Bolt), and `2.0 kg` Titan quadrotor models with dynamic thrust-to-RPM coupling and Cheeseman–Bennett ground effect.
 - **Explainable Rotor Downwash & Crash Physics**: Actuator-disk + turbulent Gaussian downwash jets, 4-rotor differential shear torques, floor-impingement radial wall-jet outwash, and physical collision/flip/floor-slam crash dynamics.
 - **Heterogeneous VAT Flocking**: Extends the Vásárhelyi-with-Attraction (VAT) flocking law with tier-scaled anisotropic wake-avoidance ellipsoids, Escort Ring, V-Wedge, and per-drone 3D line sweeps.
 - **Hardware-in-the-Loop (HIL) Bridge (`hardware/swarm_hil_bridge.py`)**: Non-blocking localhost UDP bridge to Bitcraze `cflib` (`SyncCrazyflie` + `HighLevelCommander`) with Lighthouse V2 localization, live pre-flight checks, RTH anti-stacking landing, and Lighthouse config tools.

@@ -750,7 +750,7 @@ void Renderer3D::update_camera(SimulationConfig& config, const Swarm& swarm) {
     }
     if (IsKeyPressed(KEY_V)) {
         config.virtual_obstacle.enabled = !config.virtual_obstacle.enabled;
-        config.state.export_status_msg = config.virtual_obstacle.enabled ? "VIRTUAL HEAVY QUAD ON TRIPOD: ACTIVE" : "VIRTUAL HEAVY QUAD ON TRIPOD: OFF";
+        config.state.export_status_msg = config.virtual_obstacle.enabled ? "VIRTUAL TITAN ON TRIPOD: ACTIVE" : "VIRTUAL TITAN ON TRIPOD: OFF";
         config.state.export_status_timer = 2.5f;
     }
     if (IsKeyPressed(KEY_K)) {
@@ -1614,7 +1614,7 @@ void Renderer3D::draw_preflight_checklist(const SimulationConfig& config, const 
                 if (config.virtual_obstacle.enabled && lh_ok) {
                     float d_tr = std::hypot(p.x - config.virtual_obstacle.x, p.z - config.virtual_obstacle.z);
                     if (d_tr < 0.62f) {
-                        items.push_back({TextFormat("Move #%d (%s) away from HEAVY_QUAD Tripod (%.2fm)", d.id(), lbl.c_str(), d_tr), false});
+                        items.push_back({TextFormat("Move #%d (%s) away from Titan Tripod (%.2fm)", d.id(), lbl.c_str(), d_tr), false});
                     }
                 }
             }
@@ -1777,10 +1777,10 @@ void Renderer3D::draw_bottom_viewport_dock(SimulationConfig& config, Swarm& swar
 
     // 8. Virtual Heavy Quad on Tripod Obstacle
     if (DrawButton(Rectangle{bx, by, btn_w, btn_h},
-                   config.virtual_obstacle.enabled ? "HEAVY TRIPOD: ON" : "HEAVY TRIPOD: OFF",
+                   config.virtual_obstacle.enabled ? "TITAN TRIPOD: ON" : "TITAN TRIPOD: OFF",
                    config.virtual_obstacle.enabled ? Color{205, 105, 25, 255} : Color{42, 50, 66, 255}, 10)) {
         config.virtual_obstacle.enabled = !config.virtual_obstacle.enabled;
-        config.state.export_status_msg = config.virtual_obstacle.enabled ? "VIRTUAL HEAVY QUAD ON TRIPOD: ACTIVE" : "VIRTUAL HEAVY QUAD ON TRIPOD: OFF";
+        config.state.export_status_msg = config.virtual_obstacle.enabled ? "VIRTUAL TITAN ON TRIPOD: ACTIVE" : "VIRTUAL TITAN ON TRIPOD: OFF";
         config.state.export_status_timer = 2.5f;
     }
     bx += btn_w + pad;
@@ -1830,7 +1830,7 @@ void Renderer3D::draw_drone_inspector_card(int x, int y, int w, int h, Simulatio
     }
 
     int iy = y + 28;
-    const char* t_name = (d.type() == DroneType::HEAVY_QUAD) ? "HEAVY_QUAD Heavy (2.0kg, 18cm props)" :
+    const char* t_name = (d.type() == DroneType::HEAVY_QUAD) ? "Titan (2.0kg, 18cm props)" :
                          (d.type() == DroneType::BOLT)  ? "Crazyflie Bolt (350g, 7.5cm props)" :
                                                           "Crazyflie 2.1 (27g, 4.5cm props)";
     Color badge_col = (d.type() == DroneType::HEAVY_QUAD) ? Color{255, 130, 50, 255} :
@@ -2014,13 +2014,13 @@ void Renderer3D::draw_ui_panel(SimulationConfig& config, Swarm& swarm) {
             cy += 29;
 
             if (DrawButton(Rectangle{static_cast<float>(cx), static_cast<float>(cy), half_w, 25.0f},
-                           "HEAVY_QUAD (2kg) vs CF (27g)", p_dio_cf ? Color{215, 90, 30, 255} : Color{40, 48, 66, 255}, 11)) {
+                           "Titan (2kg) vs CF (27g)", p_dio_cf ? Color{215, 90, 30, 255} : Color{40, 48, 66, 255}, 11)) {
                 config.crossing_scenario.leader_type_idx = 2;
                 config.crossing_scenario.follower_type_idx = 0;
                 swarm.setup_crossing_pair(DroneType::HEAVY_QUAD, DroneType::CRAZYFLIE, config);
             }
             if (DrawButton(Rectangle{static_cast<float>(cx) + half_w + 6.0f, static_cast<float>(cy), half_w, 25.0f},
-                           "HEAVY_QUAD (2kg) vs Bolt", p_dio_blt ? Color{155, 75, 190, 255} : Color{40, 48, 66, 255}, 11)) {
+                           "Titan (2kg) vs Bolt", p_dio_blt ? Color{155, 75, 190, 255} : Color{40, 48, 66, 255}, 11)) {
                 config.crossing_scenario.leader_type_idx = 2;
                 config.crossing_scenario.follower_type_idx = 1;
                 swarm.setup_crossing_pair(DroneType::HEAVY_QUAD, DroneType::BOLT, config);
@@ -2122,7 +2122,7 @@ void Renderer3D::draw_ui_panel(SimulationConfig& config, Swarm& swarm) {
                 config.flocking.use_heterogeneous_avoidance = true;
                 config.flocking.aerodynamic_avoidance_weight = 4.5f;
                 config.flocking.envelope_scale = 1.30f;
-                config.state.export_status_msg = "PRESET: TRIPOD HEAVY_QUAD LEADER + SAFE ESCORT RING";
+                config.state.export_status_msg = "PRESET: TRIPOD TITAN LEADER + SAFE ESCORT RING";
                 config.state.export_status_timer = 3.0f;
             }
             if (DrawButton(Rectangle{static_cast<float>(cx) + p3_w + 4.0f, static_cast<float>(cy), p3_w, 21.0f},
@@ -2438,7 +2438,7 @@ void Renderer3D::draw_ui_panel(SimulationConfig& config, Swarm& swarm) {
         int n_cf = config.fleet.num_crazyflie;
         bool fleet_changed = false;
 
-        if (DrawIntStepper(cx, cy, "HEAVY_QUAD Heavy (2.0kg, 18cm):", &n_heavy_quad, 0, 5, Color{255, 130, 50, 255})) fleet_changed = true;
+        if (DrawIntStepper(cx, cy, "Titan Quadrotor (2.0kg, 18cm):", &n_heavy_quad, 0, 5, Color{255, 130, 50, 255})) fleet_changed = true;
         cy += 30;
         if (DrawIntStepper(cx, cy, "Crazyflie Bolt (350g, 7.5cm):", &n_bolt, 0, 12, Color{0, 200, 240, 255})) fleet_changed = true;
         cy += 30;
@@ -2455,7 +2455,7 @@ void Renderer3D::draw_ui_panel(SimulationConfig& config, Swarm& swarm) {
 
         // Quick Fleet Presets
         float third_w = (inner_w - 10.0f) / 3.0f;
-        if (DrawButton(Rectangle{static_cast<float>(cx), static_cast<float>(cy), third_w, 24.0f}, "1 HEAVY_QUAD + 3 CF", Color{45, 65, 95, 255}, 11)) {
+        if (DrawButton(Rectangle{static_cast<float>(cx), static_cast<float>(cy), third_w, 24.0f}, "1 Titan + 3 CF", Color{45, 65, 95, 255}, 11)) {
             config.crossing_scenario.mode = ScenarioMode::INTERACTIVE_SWARM;
             config.fleet = {1, 0, 3};
             swarm.set_fleet_counts(1, 0, 3);
@@ -2538,11 +2538,11 @@ void Renderer3D::draw_ui_panel(SimulationConfig& config, Swarm& swarm) {
         cy += 8;
 
         // Virtual Drone Obstacle (HEAVY_QUAD on a Tripod)
-        DrawUIText("VIRTUAL HEAVY QUAD ON TRIPOD (OBSTACLE)", cx, cy, 12, Color{255, 155, 45, 255});
+        DrawUIText("VIRTUAL TITAN ON TRIPOD (OBSTACLE)", cx, cy, 12, Color{255, 155, 45, 255});
         cy += 16;
         float half_bw = (static_cast<float>(inner_w) - 6.0f) * 0.5f;
         if (DrawButton(Rectangle{static_cast<float>(cx), static_cast<float>(cy), half_bw, 24.0f},
-                       config.virtual_obstacle.enabled ? "Tripod HEAVY_QUAD: ON" : "Tripod HEAVY_QUAD: OFF",
+                       config.virtual_obstacle.enabled ? "Tripod Titan: ON" : "Tripod Titan: OFF",
                        config.virtual_obstacle.enabled ? Color{205, 105, 25, 255} : Color{40, 48, 66, 255}, 10)) {
             config.virtual_obstacle.enabled = !config.virtual_obstacle.enabled;
         }
@@ -2558,8 +2558,8 @@ void Renderer3D::draw_ui_panel(SimulationConfig& config, Swarm& swarm) {
                            config.virtual_obstacle.is_leader ? Color{215, 165, 25, 255} : Color{42, 54, 78, 255}, 10)) {
                 config.virtual_obstacle.is_leader = !config.virtual_obstacle.is_leader;
                 config.state.export_status_msg = config.virtual_obstacle.is_leader
-                    ? "TRIPOD HEAVY_QUAD IS NOW THE SWARM LEADER!"
-                    : "TRIPOD HEAVY_QUAD RETURNED TO OBSTACLE MODE";
+                    ? "TRIPOD TITAN IS NOW THE SWARM LEADER!"
+                    : "TRIPOD TITAN RETURNED TO OBSTACLE MODE";
                 config.state.export_status_timer = 3.0f;
             }
             if (DrawButton(Rectangle{static_cast<float>(cx) + half_bw + 6.0f, static_cast<float>(cy), half_bw, 23.0f},
@@ -3039,7 +3039,7 @@ void Renderer3D::render(Swarm& swarm, SimulationConfig& config) {
             tag_pos.x /= g_ui_scale;
             tag_pos.y /= g_ui_scale;
             if (tag_pos.x > 50 && tag_pos.x < screen_width_ - 370 && tag_pos.y > 60 && tag_pos.y < screen_height_ - 65) {
-                const char* type_str = (d.type() == DroneType::HEAVY_QUAD) ? "Heavy 2kg" :
+                const char* type_str = (d.type() == DroneType::HEAVY_QUAD) ? "Titan 2kg" :
                                        (d.type() == DroneType::BOLT)  ? "Bolt 350g" : "CF 27g";
                 float err_cm = d.position().distance_to(d.reference_position()) * 100.0f;
                 Vec3 eul = d.euler_deg();
@@ -3074,7 +3074,7 @@ void Renderer3D::render(Swarm& swarm, SimulationConfig& config) {
             if (tag_pos.x > 50 && tag_pos.x < screen_width_ - 370 && tag_pos.y > 60 && tag_pos.y < screen_height_ - 65) {
                 bool lh_ok = swarm.hardware_lh_ok_for(d.id());
                 float vbat = swarm.hardware_vbat_for(d.id());
-                const char* type_str = (d.type() == DroneType::HEAVY_QUAD) ? "Heavy 2.0kg" :
+                const char* type_str = (d.type() == DroneType::HEAVY_QUAD) ? "Titan 2.0kg" :
                                        (d.type() == DroneType::BOLT)  ? "Bolt 350g" : "Crazyflie 27g";
                 const char* tag_text = has_hw
                     ? TextFormat("%s#%d -> %s (%s %.2fV)", is_lead ? "LEADER " : "", d.id(), hw_lbl.c_str(), lh_ok ? "LH OK" : "NO LH", vbat)
@@ -3101,8 +3101,8 @@ void Renderer3D::render(Swarm& swarm, SimulationConfig& config) {
         vtag.y /= g_ui_scale;
         if (vtag.x > 50 && vtag.x < screen_width_ - 370 && vtag.y > 60 && vtag.y < screen_height_ - 65) {
             const char* lbl = vo.is_leader
-                ? (vo.motors_on ? "LEADER: HEAVY_QUAD ON TRIPOD (+WAKE)" : "LEADER: HEAVY_QUAD ON TRIPOD")
-                : (vo.motors_on ? "VIRTUAL HEAVY QUAD (TRIPOD + WAKE)" : "VIRTUAL HEAVY QUAD (STATIC TRIPOD)");
+                ? (vo.motors_on ? "LEADER: TITAN ON TRIPOD (+WAKE)" : "LEADER: TITAN ON TRIPOD")
+                : (vo.motors_on ? "VIRTUAL TITAN (TRIPOD + WAKE)" : "VIRTUAL TITAN (STATIC TRIPOD)");
             int tw = MeasureUIText(lbl, 11);
             Color bdr = vo.is_leader ? Color{255, 215, 45, 255} : Color{255, 145, 35, 240};
             Color txt = vo.is_leader ? Color{255, 235, 120, 255} : Color{255, 205, 130, 255};
