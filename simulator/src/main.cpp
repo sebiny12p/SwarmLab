@@ -6,6 +6,9 @@
 #include "LiveBridge.hpp"
 #include "ExperimentRunner.hpp"
 #include "SettingsManager.hpp"
+#if defined(__EMSCRIPTEN__)
+#include <emscripten/emscripten.h>
+#endif
 
 static void print_help(const char* prog_name) {
     std::cout << "Heterogeneous Drone Swarm Simulator — SwarmLab / SwarmLab Lyon\n"
@@ -63,7 +66,17 @@ int main(int argc, char* argv[]) {
     config.flocking.aerodynamic_avoidance_weight = 4.5f;
     config.flocking.separation_weight = 2.5f;
     config.flocking.formation_mode = FormationMode::ESCORT_RING;
+#if defined(__EMSCRIPTEN__)
+    // Start active & airborne in 3-tier heterogeneous fleet on Web Simulator
+    config.fleet.num_heavy_quad = 1;
+    config.fleet.num_bolt = 1;
+    config.fleet.num_crazyflie = 3;
+    config.flocking.use_heterogeneous_avoidance = true;
+    config.display.show_wake_cones = true;
+    config.bridge.hil_cmd = HILFlightCommand::FLY;
+#else
     config.bridge.hil_cmd = HILFlightCommand::GROUND;
+#endif
 
     // Load persisted user preferences / tuned parameters if present
     SettingsManager::load(config);
@@ -191,8 +204,7 @@ int main(int argc, char* argv[]) {
     double physics_accum = 0.0;
     constexpr float FIXED_DT = 0.01f;
 
-    // Main application simulation and rendering loop
-    while (!renderer.should_close()) {
+    auto step_frame = [&]() {
         float dt = std::min(GetFrameTime(), 0.05f);
 
         // Update Camera and Input
@@ -217,7 +229,23 @@ int main(int argc, char* argv[]) {
 
         // Render 3D Scene and GUI
         renderer.render(swarm, config);
+    };
+
+#if defined(__EMSCRIPTEN__)
+    struct WebLoopState {
+        decltype(step_frame)* fn;
+    } web_state{&step_frame};
+    emscripten_set_main_loop_arg(
+        [](void* arg) {
+            (*static_cast<WebLoopState*>(arg)->fn)();
+        },
+        &web_state, 0, 1);
+#else
+    // Main application simulation and rendering loop
+    while (!renderer.should_close()) {
+        step_frame();
     }
+#endif
 
     return 0;
 }

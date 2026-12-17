@@ -1,3 +1,28 @@
+#if defined(__EMSCRIPTEN__)
+#include "LiveBridge.hpp"
+#include "Swarm.hpp"
+#include "SimulationConfig.hpp"
+
+namespace swarm {
+
+struct LiveBridge::Impl {};
+
+LiveBridge::LiveBridge() : impl_(std::make_unique<Impl>()) {}
+LiveBridge::~LiveBridge() = default;
+LiveBridge::LiveBridge(LiveBridge&&) noexcept = default;
+LiveBridge& LiveBridge::operator=(LiveBridge&&) noexcept = default;
+
+bool LiveBridge::init(const std::string&, int) { return false; }
+void LiveBridge::close() {}
+void LiveBridge::broadcast_telemetry(const Swarm&, SimulationConfig&, float) {}
+void LiveBridge::poll_hardware_feedback(Swarm&, SimulationConfig&, float) {}
+bool LiveBridge::is_active() const { return false; }
+uint64_t LiveBridge::packets_sent() const { return 0; }
+float LiveBridge::broadcast_rate() const { return 0.0f; }
+
+} // namespace swarm
+
+#else
 #if defined(_WIN32)
     #ifndef NOMINMAX
     #define NOMINMAX
@@ -508,3 +533,4 @@ void LiveBridge::poll_hardware_feedback(Swarm& swarm, SimulationConfig& config, 
 }
 
 } // namespace swarm
+#endif // __EMSCRIPTEN__

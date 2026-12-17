@@ -6,6 +6,17 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+if (EMSCRIPTEN)
+    set(PLATFORM "Web" CACHE STRING "" FORCE)
+    set(GRAPHICS "GRAPHICS_API_OPENGL_ES2" CACHE STRING "" FORCE)
+endif()
+
+# Reuse cached Raylib 5.0 source if already fetched in simulator/build/_deps/raylib-src
+set(LOCAL_RAYLIB_CACHE "${CMAKE_CURRENT_SOURCE_DIR}/build/_deps/raylib-src")
+if (EXISTS "${LOCAL_RAYLIB_CACHE}/CMakeLists.txt")
+    set(FETCHCONTENT_SOURCE_DIR_RAYLIB "${LOCAL_RAYLIB_CACHE}" CACHE PATH "" FORCE)
+endif()
+
 # Fetch and build Raylib 5.0
 include(FetchContent)
 FetchContent_Declare(
@@ -57,19 +68,33 @@ if (WIN32)
     if (MINGW)
         target_link_options(SwarmLab PRIVATE -static -static-libgcc -static-libstdc++)
     endif()
+elseif (EMSCRIPTEN)
+    set_target_properties(SwarmLab PROPERTIES SUFFIX ".html")
+    target_link_options(SwarmLab PRIVATE
+        "-sUSE_GLFW=3"
+        "-sALLOW_MEMORY_GROWTH=1"
+        "-sINITIAL_MEMORY=134217728"
+        "-sTOTAL_STACK=4MB"
+        "--preload-file" "${CMAKE_CURRENT_SOURCE_DIR}/assets@/assets"
+        "SHELL:--exclude-file *.rc"
+        "SHELL:--exclude-file *.ico"
+        "--shell-file" "${CMAKE_CURRENT_SOURCE_DIR}/web_shell.html"
+    )
 endif()
 
-enable_testing()
-add_executable(swarmlab_tests tests/test_suite.cpp)
-target_link_libraries(swarmlab_tests PRIVATE swarm_core)
-if (WIN32 AND MINGW)
-    target_link_options(swarmlab_tests PRIVATE -static -static-libgcc -static-libstdc++)
-endif()
-add_test(NAME swarmlab_unit_tests COMMAND swarmlab_tests)
+if (NOT EMSCRIPTEN)
+    enable_testing()
+    add_executable(swarmlab_tests tests/test_suite.cpp)
+    target_link_libraries(swarmlab_tests PRIVATE swarm_core)
+    if (WIN32 AND MINGW)
+        target_link_options(swarmlab_tests PRIVATE -static -static-libgcc -static-libstdc++)
+    endif()
+    add_test(NAME swarmlab_unit_tests COMMAND swarmlab_tests)
 
-# Headless real-time live runner (SwarmLab core + LiveBridge, no window) for end-to-end HIL bridge tests
-add_executable(swarmlab_live_headless tools/live_headless.cpp)
-target_link_libraries(swarmlab_live_headless PRIVATE swarm_core)
-if (WIN32 AND MINGW)
-    target_link_options(swarmlab_live_headless PRIVATE -static -static-libgcc -static-libstdc++)
+    # Headless real-time live runner (SwarmLab core + LiveBridge, no window) for end-to-end HIL bridge tests
+    add_executable(swarmlab_live_headless tools/live_headless.cpp)
+    target_link_libraries(swarmlab_live_headless PRIVATE swarm_core)
+    if (WIN32 AND MINGW)
+        target_link_options(swarmlab_live_headless PRIVATE -static -static-libgcc -static-libstdc++)
+    endif()
 endif()

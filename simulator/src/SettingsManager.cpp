@@ -1,4 +1,5 @@
 #include "SettingsManager.hpp"
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>

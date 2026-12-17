@@ -1,9 +1,12 @@
 # SwarmLab
 
 [![SwarmLab CI](https://github.com/sebiny12p/SwarmLab/actions/workflows/ci.yml/badge.svg)](https://github.com/sebiny12p/SwarmLab/actions/workflows/ci.yml)
+[![Launch Web Simulator](https://img.shields.io/badge/Launch_Web_Simulator-WebAssembly-0ea5e9?logo=webassembly&logoColor=white)](https://sebiny12p.github.io/Portfolio/sim/swarmlab/)
 
 Real-time 6-DOF heterogeneous quadrotor swarm simulator, aerodynamic wake-avoidance controller, and Crazyflie / Bolt Hardware-in-the-Loop (HIL) ground station.
 
+> **Interactive Web Simulator:** [**▶ Launch Web Simulator (WebAssembly / WebGL)**](https://sebiny12p.github.io/Portfolio/sim/swarmlab/)
+>
 > **Note:** This is the public release of the software developed by **Pavlos-Sebastian Paris** and **Jinkai Liu** for heterogeneous UAV swarm research at **INRIA / INSA Lyon**. It contains only original code authored by our team and open-source dependencies (`Raylib`, `cflib`, `NumPy`, `Matplotlib`), with all institution-owned scripts, hardware addresses, and internal calibration files excluded.
 
 <p align="center">

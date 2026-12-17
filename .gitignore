@@ -1,5 +1,6 @@
 # Build and CMake Artifacts
 build/
+build-web/
 bin/
 cmake-build-*/
 CMakeFiles/

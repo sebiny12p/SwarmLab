@@ -7,8 +7,13 @@
 #include <string>
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <cstdlib>
 #include <vector>
+#if defined(__EMSCRIPTEN__)
+#include <emscripten/emscripten.h>
+#include <emscripten/html5.h>
+#endif
 
 namespace swarm {
 
@@ -162,7 +167,35 @@ static bool DrawIntStepper(int x, int y, const char* label, int* val, int min_v,
     return changed;
 }
 
+static void download_csv_in_browser(const std::string& csv_path) {
+#if defined(__EMSCRIPTEN__)
+    std::ifstream f(csv_path, std::ios::binary);
+    if (!f.is_open()) return;
+    std::string content((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    std::string fname = std::filesystem::path(csv_path).filename().string();
+    if (fname.empty()) fname = "swarmlab_telemetry.csv";
+    EM_ASM({
+        var name = UTF8ToString($0);
+        var text = UTF8ToString($1);
+        var blob = new Blob([text], { type: "text/csv;charset=utf-8;" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
+    }, fname.c_str(), content.c_str());
+#else
+    (void)csv_path;
+#endif
+}
+
 static void launch_interactive_bridge_terminal() {
+#if defined(__EMSCRIPTEN__)
+    return;
+#else
     namespace fs = std::filesystem;
     const char* app_dir = GetApplicationDirectory();
     std::string base_dir = app_dir ? std::string(app_dir) : std::string();
@@ -191,9 +224,14 @@ static void launch_interactive_bridge_terminal() {
     std::string cmd = "x-terminal-emulator -e bash -c \"cd '" + hw_dir + "' && python3 swarm_hil_bridge.py --interactive; exec bash\" &";
     std::system(cmd.c_str());
 #endif
+#endif
 }
 
 static void launch_flight_report_plotter(const std::string& csv_path) {
+#if defined(__EMSCRIPTEN__)
+    download_csv_in_browser(csv_path);
+    return;
+#else
     namespace fs = std::filesystem;
     if (csv_path.empty()) return;
     const char* app_dir = GetApplicationDirectory();
@@ -221,11 +259,16 @@ static void launch_flight_report_plotter(const std::string& csv_path) {
     std::string cmd = "python3 \"" + script.string() + "\" \"" + abs_csv + "\" &";
     std::system(cmd.c_str());
 #endif
+#endif
 }
 
 // Opens hardware/lighthouse_geometry.py <mode> --addr <addr> in its own terminal (mode: estimate | save).
 // addr only holds [0-9a-zA-Z/:] (filtered at input), so it is safe inside the quotes below.
 static void launch_lighthouse_geometry_tool(const std::string& mode, const std::string& addr) {
+#if defined(__EMSCRIPTEN__)
+    (void)mode; (void)addr;
+    return;
+#else
     namespace fs = std::filesystem;
     if (addr.empty()) return;
     const char* app_dir = GetApplicationDirectory();
@@ -254,6 +297,7 @@ static void launch_lighthouse_geometry_tool(const std::string& mode, const std::
                       "' && python3 lighthouse_geometry.py " + mode + " --addr '" + addr + "'; exec bash\" &";
     std::system(cmd.c_str());
 #endif
+#endif
 }
 
 static std::string find_default_lh_config() {
@@ -273,6 +317,10 @@ static std::string find_default_lh_config() {
 }
 
 static void launch_lighthouse_flasher(const std::string& addr, const std::string& yaml_path, bool set_ch80) {
+#if defined(__EMSCRIPTEN__)
+    (void)addr; (void)yaml_path; (void)set_ch80;
+    return;
+#else
     namespace fs = std::filesystem;
     if (addr.empty()) return;
     const char* app_dir = GetApplicationDirectory();
@@ -304,13 +352,19 @@ static void launch_lighthouse_flasher(const std::string& addr, const std::string
                       "' && python3 flash_lighthouse.py --addr '" + addr + "'" + cfg_arg + ch_arg + "; exec bash\" &";
     std::system(cmd.c_str());
 #endif
+#endif
 }
 } // anonymous namespace
 
 Renderer3D::Renderer3D(int width, int height, const char* title, bool skip_intro)
     : screen_width_(width), screen_height_(height), intro_active_(!skip_intro) {
+#if defined(__EMSCRIPTEN__)
+    SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT);
+#else
     SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
+#endif
     InitWindow(width, height, title);
+    SetExitKey(KEY_NULL);
     SetTargetFPS(60);
     enable_dark_title_bar(GetWindowHandle());
 
@@ -320,6 +374,7 @@ Renderer3D::Renderer3D(int width, int height, const char* title, bool skip_intro
         base_dir + "assets/swarmlab_icon.png",
         base_dir + "../assets/swarmlab_icon.png",
         base_dir + "../../assets/swarmlab_icon.png",
+        "/assets/swarmlab_icon.png",
         "assets/swarmlab_icon.png",
         "../assets/swarmlab_icon.png",
         "simulator/assets/swarmlab_icon.png",
@@ -345,6 +400,10 @@ Renderer3D::Renderer3D(int width, int height, const char* title, bool skip_intro
             "C:/Windows/Fonts/seguisb.ttf",
             "C:/Windows/Fonts/segoeui.ttf",
             "C:/Windows/Fonts/arial.ttf",
+            "/assets/ui_medium.ttf",
+            "assets/ui_medium.ttf",
+            "../assets/ui_medium.ttf",
+            "simulator/assets/ui_medium.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
             "/System/Library/Fonts/Supplemental/Arial.ttf" }) {
@@ -1391,7 +1450,7 @@ void Renderer3D::draw_top_transport_bar(SimulationConfig& config, Swarm& swarm) 
     // 2. Center Workspace Mode Switchers + Replay / Settings Utilities
     bool is_lab_mode = (config.crossing_scenario.mode != ScenarioMode::INTERACTIVE_SWARM);
     float rx = static_cast<float>(screen_width_ - 355);
-    float avail_c = std::max(280.0f, rx - 8.0f - (bx + 8.0f));
+    float avail_c = std::max(250.0f, rx - 8.0f - (bx + 8.0f));
     float c_scale = std::min(1.0f, avail_c / 618.0f);
     float w_lab = 210.0f * c_scale;
     float w_swm = 210.0f * c_scale;
@@ -1401,10 +1460,14 @@ void Renderer3D::draw_top_transport_bar(SimulationConfig& config, Swarm& swarm) 
     float g2 = 10.0f * c_scale;
     float total_cw = w_lab + g1 + w_swm + g2 + w_rpl + g1 + w_set;
     float center_x = std::clamp((screen_width_ - 360) * 0.5f - total_cw * 0.5f, bx + 8.0f, std::max(bx + 8.0f, rx - 8.0f - total_cw));
+    const char* lab_lbl = (w_lab >= 190.0f) ? "LAB EXPERIMENTS: SCEN A & B" : (w_lab >= 125.0f) ? "LAB: SCEN A & B" : "LAB TESTS";
+    const char* swm_lbl = (w_swm >= 190.0f) ? "SWARM FLOCKING: VAT & ESCORT" : (w_swm >= 125.0f) ? "SWARM FLOCKING" : "SWARM";
+    const char* rpl_lbl = (w_rpl >= 80.0f) ? "REPLAY CSV" : "REPLAY";
+    const char* set_lbl = (w_set >= 72.0f) ? "SETTINGS" : "SETUP";
 
     Color lab_col = is_lab_mode ? Color{225, 95, 25, 255} : Color{38, 46, 64, 255};
     Color lab_bdr = is_lab_mode ? Color{255, 185, 80, 255} : Color{70, 85, 110, 160};
-    if (DrawButton(Rectangle{center_x, by, w_lab, bh}, "LAB EXPERIMENTS: SCEN A & B", lab_col, 11, lab_bdr)) {
+    if (DrawButton(Rectangle{center_x, by, w_lab, bh}, lab_lbl, lab_col, 11, lab_bdr)) {
         config.replay.active = false;
         if (!is_lab_mode) {
             config.crossing_scenario.mode = ScenarioMode::CROSSING_VERTICAL_CROSSING_1M;
@@ -1420,7 +1483,7 @@ void Renderer3D::draw_top_transport_bar(SimulationConfig& config, Swarm& swarm) 
 
     Color swm_col = !is_lab_mode ? Color{15, 145, 205, 255} : Color{38, 46, 64, 255};
     Color swm_bdr = !is_lab_mode ? Color{100, 225, 255, 255} : Color{70, 85, 110, 160};
-    if (DrawButton(Rectangle{center_x + w_lab + g1, by, w_swm, bh}, "SWARM FLOCKING: VAT & ESCORT", swm_col, 11, swm_bdr)) {
+    if (DrawButton(Rectangle{center_x + w_lab + g1, by, w_swm, bh}, swm_lbl, swm_col, 11, swm_bdr)) {
         config.replay.active = false;
         if (is_lab_mode) {
             config.crossing_scenario.mode = ScenarioMode::INTERACTIVE_SWARM;
@@ -1430,7 +1493,7 @@ void Renderer3D::draw_top_transport_bar(SimulationConfig& config, Swarm& swarm) 
     }
 
     Color rpl_col = (config.replay.active || config.display.show_replay_modal) ? Color{145, 65, 215, 255} : Color{42, 52, 72, 255};
-    if (DrawButton(Rectangle{center_x + w_lab + g1 + w_swm + g2, by, w_rpl, bh}, "REPLAY CSV", rpl_col, 11)) {
+    if (DrawButton(Rectangle{center_x + w_lab + g1 + w_swm + g2, by, w_rpl, bh}, rpl_lbl, rpl_col, 11)) {
         config.display.show_replay_modal = !config.display.show_replay_modal;
         config.display.show_settings_modal = false;
         if (config.display.show_replay_modal) {
@@ -1447,7 +1510,7 @@ void Renderer3D::draw_top_transport_bar(SimulationConfig& config, Swarm& swarm) 
     }
 
     Color set_col = config.display.show_settings_modal ? Color{0, 155, 215, 255} : Color{42, 52, 72, 255};
-    if (DrawButton(Rectangle{center_x + w_lab + g1 + w_swm + g2 + w_rpl + g1, by, w_set, bh}, "SETTINGS", set_col, 11)) {
+    if (DrawButton(Rectangle{center_x + w_lab + g1 + w_swm + g2 + w_rpl + g1, by, w_set, bh}, set_lbl, set_col, 11)) {
         config.display.show_settings_modal = !config.display.show_settings_modal;
         config.display.show_replay_modal = false;
     }
@@ -1474,11 +1537,18 @@ void Renderer3D::draw_top_transport_bar(SimulationConfig& config, Swarm& swarm) 
     if (DrawButton(Rectangle{rx + 118.0f, by, 98.0f, bh}, "SNAPSHOT CSV", Color{40, 115, 70, 255}, 11)) {
         std::string snap_path = make_timestamped_export_path("snapshot");
         if (swarm.export_csv(snap_path)) {
+            download_csv_in_browser(snap_path);
             config.state.export_status_msg = "Snapshot saved: " + snap_path;
             config.state.export_status_timer = 3.5f;
         }
     }
 
+#if defined(__EMSCRIPTEN__)
+    if (DrawButton(Rectangle{rx + 222.0f, by, 122.0f, bh}, "HIL: DESKTOP APP", Color{36, 48, 66, 255}, 10)) {
+        config.state.export_status_msg = "CRAZYFLIE RADIO / LIGHTHOUSE HIL REQUIRES DESKTOP BUILD";
+        config.state.export_status_timer = 3.5f;
+    }
+#else
     const char* br_lbl = config.bridge.enabled ? "Transfer: LIVE" : "Transfer: OFF";
     Color br_col = config.bridge.enabled ? Color{0, 165, 115, 255} : Color{45, 58, 78, 255};
     if (DrawButton(Rectangle{rx + 222.0f, by, 122.0f, bh}, br_lbl, br_col, 11)) {
@@ -1495,6 +1565,7 @@ void Renderer3D::draw_top_transport_bar(SimulationConfig& config, Swarm& swarm) 
         }
         config.state.export_status_timer = 3.0f;
     }
+#endif
 }
 
 void Renderer3D::draw_hardware_flight_bar(SimulationConfig& config, Swarm& swarm) {
@@ -1552,6 +1623,12 @@ void Renderer3D::draw_hardware_flight_bar(SimulationConfig& config, Swarm& swarm
         config.state.export_status_timer = 4.0f;
     }
 
+#if defined(__EMSCRIPTEN__)
+    if (DrawButton(Rectangle{bx + 428.0f, by + 5.0f, 118.0f, 28.0f}, "HIL: DESKTOP ONLY", Color{34, 46, 64, 255}, 10, Color{85, 120, 165, 160})) {
+        config.state.export_status_msg = "CRAZYFLIE RADIO / LIGHTHOUSE HIL REQUIRES DESKTOP BUILD";
+        config.state.export_status_timer = 3.5f;
+    }
+#else
     if (DrawButton(Rectangle{bx + 428.0f, by + 5.0f, 118.0f, 28.0f}, "RESTART BRIDGE", Color{35, 92, 145, 255}, 10, Color{95, 185, 255, 200})) {
         config.bridge.enabled = true;
         config.bridge.hil_cmd = HILFlightCommand::GROUND;
@@ -1563,6 +1640,7 @@ void Renderer3D::draw_hardware_flight_bar(SimulationConfig& config, Swarm& swarm
         config.state.export_status_msg = "BRIDGE RESTARTING — EDIT FLEET (add / rem) IN TERMINAL";
         config.state.export_status_timer = 4.0f;
     }
+#endif
 }
 
 void Renderer3D::draw_preflight_checklist(const SimulationConfig& config, const Swarm& swarm) {
@@ -1819,7 +1897,7 @@ void Renderer3D::draw_drone_inspector_card(int x, int y, int w, int h, Simulatio
     const auto& prof = d.profile();
 
     // Header Row with Prev / Next buttons
-    DrawUIText("6-DOF DRONE INSPECTOR (Click Drone in 3D)", x + 10, y + 8, 11, Color{255, 195, 50, 255});
+    DrawUIText("6-DOF DRONE INSPECTOR (Click Drone)", x + 10, y + 8, 11, Color{255, 195, 50, 255});
     if (DrawButton(Rectangle{static_cast<float>(x + w - 64), static_cast<float>(y + 5), 25.0f, 19.0f}, "<", Color{45, 58, 80, 255}, 11)) {
         int prev_i = (sel_idx - 1 + static_cast<int>(drones.size())) % static_cast<int>(drones.size());
         config.display.selected_drone_id = drones[prev_i].id();
@@ -1839,7 +1917,7 @@ void Renderer3D::draw_drone_inspector_card(int x, int y, int w, int h, Simulatio
     DrawUIText(TextFormat("Drone #%d: %s", d.id(), t_name), x + 10, iy, 12, badge_col);
     iy += 17;
 
-    DrawUIText(TextFormat("URDF: %s | Ixx=%.2e kg*m2", prof.urdf_file, prof.ixx), x + 10, iy, 10, Color{150, 170, 195, 230});
+    DrawUIText(TextFormat("URDF: %s | Ixx=%.2e", prof.urdf_file, prof.ixx), x + 10, iy, 9, Color{150, 170, 195, 230});
     iy += 16;
 
     // Position & Trajectory Deviation
@@ -1860,9 +1938,9 @@ void Renderer3D::draw_drone_inspector_card(int x, int y, int w, int h, Simulatio
     // Propeller Speed omega_p, Induced Velocity v_0, and Local Wind |W|
     float wind_spd = d.local_wind_velocity().length();
     Color w_col = d.is_in_wake() ? Color{255, 95, 75, 255} : Color{110, 245, 160, 255};
-    DrawUIText(TextFormat("Rotors: %.0f RPM (%.0f rad/s) | v0: %.1f m/s | Wind: %.2f m/s",
+    DrawUIText(TextFormat("%.0f RPM (%.0f rad/s) | v0: %.1f | W: %.2f m/s",
                         d.propeller_rpm(), d.propeller_omega_rad_s(), d.induced_velocity_v0(), wind_spd),
-             x + 10, iy, 11, w_col);
+             x + 10, iy, 10, w_col);
     iy += 16;
 
     std::string hw_lbl = swarm.hardware_label_for(d.id());
@@ -2799,6 +2877,25 @@ void Renderer3D::draw_opening_animation(float dt) {
 }
 
 void Renderer3D::render(Swarm& swarm, SimulationConfig& config) {
+#if defined(__EMSCRIPTEN__)
+    {
+        double css_w = 0.0, css_h = 0.0;
+        if (emscripten_get_element_css_size("#stage", &css_w, &css_h) == EMSCRIPTEN_RESULT_SUCCESS) {
+            int tw = std::max(960, static_cast<int>(std::round(css_w)));
+            int th = std::max(600, static_cast<int>(std::round(css_h)));
+            static bool s_initial_scale_set = false;
+            if (tw != GetScreenWidth() || th != GetScreenHeight()) {
+                SetWindowSize(tw, th);
+                if (!s_initial_scale_set) {
+                    s_initial_scale_set = true;
+                    if (th < 820) {
+                        config.display.ui_scale = 0.88f;
+                    }
+                }
+            }
+        }
+    }
+#endif
     int real_w = GetScreenWidth();
     int real_h = GetScreenHeight();
     float max_fit_w = static_cast<float>(real_w) / 960.0f;
@@ -3667,6 +3764,15 @@ void Renderer3D::draw_save_csv_modal(SimulationConfig& config) {
         do_save();
         return;
     }
+#if defined(__EMSCRIPTEN__)
+    if (DrawButton(Rectangle{static_cast<float>(mx + 146), fy, 122.0f, 32.0f}, "SAVE & DOWNLOAD", Color{0, 135, 195, 255}, 10)) {
+        do_save();
+        download_csv_in_browser(config.state.active_log_filepath);
+        config.state.export_status_msg = "CSV SAVED & DOWNLOADED TO BROWSER";
+        config.state.export_status_timer = 4.5f;
+        return;
+    }
+#else
     if (DrawButton(Rectangle{static_cast<float>(mx + 146), fy, 122.0f, 32.0f}, "SAVE & PLOT", Color{0, 135, 195, 255}, 11)) {
         do_save();
         launch_flight_report_plotter(config.state.active_log_filepath);
@@ -3674,6 +3780,7 @@ void Renderer3D::draw_save_csv_modal(SimulationConfig& config) {
         config.state.export_status_timer = 4.5f;
         return;
     }
+#endif
     if (DrawButton(Rectangle{static_cast<float>(mx + 276), fy, 126.0f, 32.0f}, "DEFAULT (ESC)", Color{48, 60, 82, 255}, 11) ||
         IsKeyPressed(KEY_ESCAPE)) {
         config.state.export_status_msg = "SAVED CSV: " + fs::path(pending_csv_path_).filename().string();
